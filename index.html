@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyBrain — Homework Solver</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Lora:ital,wght@0,400;1,400;1,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0e0e0e;
+    --paper: #f5f0e8;
+    --cream: #ede8dc;
+    --accent: #c84b2f;
+    --accent2: #2563eb;
+    --muted: #6b6560;
+    --border: #d4cfc5;
+    --highlight: #fde68a;
+    --card: #faf7f2;
+    --shadow: rgba(14,14,14,0.08);
+    --green: #16a34a;
+    --green-bg: #f0fdf4;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Lora', Georgia, serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 1000; opacity: 0.6;
+  }
+
+  /* ======================================================
+     API KEY MODAL
+  ====================================================== */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(14,14,14,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 900;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    animation: fadeIn 0.2s ease;
+  }
+  .modal-overlay.hidden { display: none; }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .modal {
+    background: var(--paper);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    width: 100%; max-width: 520px;
+    box-shadow: 0 24px 64px rgba(14,14,14,0.18);
+    animation: slideUp 0.3s ease;
+    overflow: hidden;
+  }
+
+  .modal-header {
+    background: var(--ink);
+    padding: 28px 32px 24px;
+  }
+  .modal-logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px; font-weight: 800;
+    color: var(--paper); letter-spacing: -0.5px;
+    margin-bottom: 12px; opacity: 0.7;
+  }
+  .modal-logo span { color: var(--accent); }
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px; font-weight: 800;
+    color: var(--paper); line-height: 1.1;
+    letter-spacing: -1px; margin-bottom: 10px;
+  }
+  .modal-subtitle {
+    font-size: 14px; color: rgba(245,240,232,0.55);
+    line-height: 1.5; font-family: 'Lora', serif;
+  }
+
+  .modal-body { padding: 28px 32px 32px; }
+
+  .steps { margin-bottom: 26px; }
+  .step {
+    display: flex; gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .step:last-child { border-bottom: none; padding-bottom: 0; }
+  .step-num {
+    width: 24px; height: 24px; flex-shrink: 0;
+    background: var(--cream);
+    border: 1.5px solid var(--border);
+    border-radius: 50%;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; font-weight: 500;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); margin-top: 2px;
+  }
+  .step-text { font-size: 14px; line-height: 1.6; color: var(--ink); }
+  .step-text strong { font-weight: 600; }
+  .step-text a {
+    color: var(--accent2);
+    font-family: 'DM Mono', monospace; font-size: 12px;
+    text-decoration: none; border-bottom: 1px solid currentColor;
+  }
+  .step-text a:hover { opacity: 0.75; }
+  .inline-code {
+    font-family: 'DM Mono', monospace; font-size: 12px;
+    background: var(--cream); padding: 1px 6px;
+    border-radius: 3px; border: 1px solid var(--border);
+  }
+
+  .key-input-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 8px; display: block;
+  }
+  .key-input-wrap {
+    position: relative; margin-bottom: 8px;
+  }
+  .key-input-wrap input {
+    width: 100%;
+    padding: 13px 48px 13px 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 14px; color: var(--ink);
+    background: var(--paper);
+    border: 1.5px solid var(--border);
+    border-radius: 5px; outline: none;
+    transition: border-color 0.2s;
+    letter-spacing: 0.03em;
+  }
+  .key-input-wrap input:focus { border-color: var(--accent2); }
+  .key-input-wrap input.valid { border-color: var(--green); }
+  .key-input-wrap input.invalid { border-color: var(--accent); }
+
+  .toggle-vis {
+    position: absolute; right: 12px; top: 50%;
+    transform: translateY(-50%);
+    background: none; border: none; cursor: pointer;
+    color: var(--muted); padding: 4px;
+    display: flex; align-items: center;
+    transition: color 0.2s;
+  }
+  .toggle-vis:hover { color: var(--ink); }
+
+  .key-status {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; min-height: 18px;
+    margin-bottom: 14px;
+  }
+  .key-status.ok  { color: var(--green); }
+  .key-status.err { color: var(--accent); }
+
+  .privacy-note {
+    display: flex; align-items: flex-start; gap: 8px;
+    background: var(--cream);
+    border: 1.5px solid var(--border);
+    border-radius: 4px; padding: 10px 14px;
+    margin-bottom: 20px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; color: var(--muted); line-height: 1.5;
+  }
+  .privacy-note svg { flex-shrink: 0; margin-top: 1px; }
+
+  .modal-save-btn {
+    width: 100%; padding: 14px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px; font-weight: 700;
+    letter-spacing: -0.2px;
+    color: var(--paper); background: var(--ink);
+    border: none; border-radius: 5px; cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .modal-save-btn:hover:not(:disabled) { background: #222; }
+  .modal-save-btn:active { transform: scale(0.98); }
+  .modal-save-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ======================================================
+     HEADER
+  ====================================================== */
+  header {
+    padding: 20px 48px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1.5px solid var(--border);
+    background: var(--paper);
+    position: sticky; top: 0; z-index: 100;
+    backdrop-filter: blur(6px);
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 22px; letter-spacing: -0.5px;
+    text-decoration: none; color: var(--ink);
+  }
+  .logo-dot { color: var(--accent); }
+  .logo-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px; font-weight: 500;
+    background: var(--ink); color: var(--paper);
+    padding: 2px 7px; border-radius: 3px;
+    letter-spacing: 0.08em; margin-left: 4px;
+    vertical-align: middle;
+  }
+
+  .header-right { display: flex; align-items: center; gap: 20px; }
+
+  .api-key-pill {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--cream);
+    border: 1.5px solid var(--border);
+    border-radius: 20px; padding: 6px 14px 6px 10px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, color 0.2s;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; color: var(--muted); letter-spacing: 0.04em;
+  }
+  .api-key-pill:hover { border-color: var(--ink); color: var(--ink); }
+  .pill-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #d1d5db; flex-shrink: 0; transition: background 0.3s;
+  }
+  .api-key-pill.connected { border-color: #bbf7d0; background: var(--green-bg); color: var(--green); }
+  .api-key-pill.connected .pill-dot { background: var(--green); }
+  .api-key-pill.connected:hover { border-color: var(--green); }
+
+  nav { display: flex; gap: 28px; }
+  nav a {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px; letter-spacing: 0.06em;
+    color: var(--muted); text-decoration: none;
+    text-transform: uppercase; transition: color 0.2s;
+  }
+  nav a:hover { color: var(--ink); }
+
+  /* ======================================================
+     HERO
+  ====================================================== */
+  .hero {
+    padding: 72px 48px 56px;
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 64px; align-items: start;
+    max-width: 1280px; margin: 0 auto;
+  }
+  .hero-left { padding-top: 16px; }
+
+  .hero-kicker {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; letter-spacing: 0.12em;
+    color: var(--accent); text-transform: uppercase;
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 20px;
+  }
+  .hero-kicker::before {
+    content: ''; display: block;
+    width: 32px; height: 1.5px; background: var(--accent);
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(42px, 5vw, 68px);
+    font-weight: 800; line-height: 1.0;
+    letter-spacing: -2px; margin-bottom: 24px;
+  }
+  h1 em {
+    font-style: italic; font-family: 'Lora', serif;
+    color: var(--accent); font-weight: 400;
+  }
+
+  .hero-desc {
+    font-size: 17px; line-height: 1.7;
+    color: var(--muted); max-width: 420px; margin-bottom: 40px;
+  }
+
+  .subjects { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .subject-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; letter-spacing: 0.05em;
+    padding: 5px 12px; border: 1.5px solid var(--border);
+    border-radius: 2px; color: var(--muted); background: var(--cream);
+  }
+
+  /* ======================================================
+     SOLVER CARD
+  ====================================================== */
+  .solver-card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 6px; padding: 36px;
+    box-shadow: 0 8px 32px var(--shadow); position: relative;
+  }
+  .solver-card::before {
+    content: '— Problem Solver';
+    position: absolute; top: -12px; left: 24px;
+    background: var(--paper); padding: 0 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; letter-spacing: 0.08em;
+    color: var(--muted); text-transform: uppercase;
+  }
+
+  .tab-row {
+    display: flex; margin-bottom: 24px;
+    border-bottom: 1.5px solid var(--border);
+  }
+  .tab {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px; letter-spacing: 0.05em;
+    padding: 10px 20px; border: none; background: none;
+    color: var(--muted); cursor: pointer;
+    position: relative; transition: color 0.2s; text-transform: uppercase;
+  }
+  .tab.active { color: var(--ink); font-weight: 500; }
+  .tab.active::after {
+    content: ''; position: absolute;
+    bottom: -1.5px; left: 0; right: 0;
+    height: 2px; background: var(--accent);
+  }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .textarea-wrap { position: relative; }
+  textarea {
+    width: 100%; min-height: 160px; padding: 16px;
+    font-family: 'Lora', serif; font-size: 15px; line-height: 1.6;
+    color: var(--ink); background: var(--paper);
+    border: 1.5px solid var(--border);
+    border-radius: 4px; resize: vertical; outline: none;
+    transition: border-color 0.2s;
+  }
+  textarea:focus { border-color: var(--accent2); }
+  textarea::placeholder { color: var(--muted); font-style: italic; }
+
+  .char-count {
+    position: absolute; bottom: 10px; right: 14px;
+    font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted);
+  }
+
+  .upload-zone {
+    border: 2px dashed var(--border); border-radius: 4px;
+    padding: 40px 24px; text-align: center; background: var(--paper);
+    cursor: pointer; transition: border-color 0.2s, background 0.2s;
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent2); background: #eff6ff;
+  }
+  .upload-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer;
+  }
+  .upload-icon { font-size: 36px; margin-bottom: 12px; display: block; }
+  .upload-label {
+    font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 600;
+    color: var(--ink); margin-bottom: 4px;
+  }
+  .upload-hint { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); }
+  .preview-img {
+    display: none; width: 100%; max-height: 240px;
+    object-fit: contain; border-radius: 4px;
+    border: 1.5px solid var(--border); margin-top: 16px;
+  }
+
+  .field-row {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 12px; margin-top: 16px;
+  }
+  .field-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--muted);
+    display: block; margin-bottom: 6px;
+  }
+  select {
+    width: 100%; padding: 10px 12px;
+    font-family: 'DM Mono', monospace; font-size: 12px; color: var(--ink);
+    background: var(--paper); border: 1.5px solid var(--border);
+    border-radius: 4px; outline: none; cursor: pointer;
+    transition: border-color 0.2s; appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b6560' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center;
+  }
+  select:focus { border-color: var(--accent2); }
+
+  .solve-btn {
+    width: 100%; margin-top: 20px; padding: 16px 24px;
+    font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700;
+    letter-spacing: -0.3px; color: var(--paper); background: var(--ink);
+    border: none; border-radius: 4px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    transition: background 0.2s, transform 0.1s;
+    position: relative; overflow: hidden;
+  }
+  .solve-btn::before {
+    content: ''; position: absolute; inset: 0;
+    background: var(--accent); transform: translateX(-100%);
+    transition: transform 0.3s ease;
+  }
+  .solve-btn:hover::before { transform: translateX(0); }
+  .solve-btn span, .solve-btn svg { position: relative; z-index: 1; }
+  .solve-btn:active { transform: scale(0.98); }
+  .solve-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .no-key-nudge {
+    display: none; margin-top: 14px;
+    background: #fff7ed; border: 1.5px solid #fed7aa;
+    border-radius: 4px; padding: 12px 14px;
+    font-family: 'DM Mono', monospace; font-size: 12px; color: #9a3412;
+    align-items: center; gap: 10px;
+  }
+  .no-key-nudge.visible { display: flex; }
+  .no-key-nudge button {
+    margin-left: auto; flex-shrink: 0;
+    background: #9a3412; color: #fff;
+    border: none; border-radius: 3px; padding: 5px 10px;
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    cursor: pointer; white-space: nowrap;
+  }
+
+  /* ======================================================
+     ANSWER
+  ====================================================== */
+  .answer-section {
+    max-width: 1280px; margin: 0 auto;
+    padding: 0 48px 80px; display: none;
+  }
+  .answer-section.visible { display: block; }
+
+  .answer-divider {
+    display: flex; align-items: center; gap: 16px; margin-bottom: 32px;
+  }
+  .answer-divider::before, .answer-divider::after {
+    content: ''; flex: 1; height: 1.5px; background: var(--border);
+  }
+  .answer-divider span {
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase;
+  }
+
+  .answer-card {
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 6px; padding: 40px 48px;
+    box-shadow: 0 8px 32px var(--shadow);
+    animation: slideUp 0.4s ease;
+  }
+  .answer-header {
+    display: flex; align-items: flex-start;
+    justify-content: space-between; margin-bottom: 24px;
+  }
+  .answer-subject-tag {
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    background: var(--highlight); color: #92400e;
+    padding: 4px 10px; border-radius: 2px;
+  }
+  .copy-btn {
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
+    background: none; border: 1.5px solid var(--border);
+    padding: 5px 12px; border-radius: 3px; cursor: pointer; transition: all 0.2s;
+  }
+  .copy-btn:hover { border-color: var(--ink); color: var(--ink); }
+
+  .answer-content { font-size: 16px; line-height: 1.8; color: var(--ink); }
+  .answer-content h3 {
+    font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700;
+    margin: 24px 0 10px;
+  }
+  .answer-content h3:first-child { margin-top: 0; }
+  .answer-content p { margin-bottom: 14px; }
+  .answer-content strong { color: var(--accent); }
+  .answer-content code {
+    font-family: 'DM Mono', monospace; font-size: 13px;
+    background: var(--cream); padding: 2px 6px;
+    border-radius: 3px; border: 1px solid var(--border);
+  }
+  .answer-content pre {
+    background: var(--ink); color: #e8e0d0;
+    padding: 20px 24px; border-radius: 4px;
+    overflow-x: auto; margin: 16px 0;
+    font-family: 'DM Mono', monospace; font-size: 13px; line-height: 1.6;
+  }
+  .answer-content ul, .answer-content ol { padding-left: 24px; margin-bottom: 14px; }
+  .answer-content li { margin-bottom: 6px; }
+
+  .loading-bar {
+    height: 2px; background: var(--border); border-radius: 2px;
+    overflow: hidden; margin-bottom: 24px; display: none;
+  }
+  .loading-bar.active { display: block; }
+  .loading-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    animation: loadBar 2s ease-in-out infinite;
+  }
+  @keyframes loadBar {
+    0%   { width: 0%; margin-left: 0; }
+    50%  { width: 60%; }
+    100% { width: 0%; margin-left: 100%; }
+  }
+
+  .thinking {
+    font-family: 'DM Mono', monospace; font-size: 13px; color: var(--muted);
+    display: none; align-items: center; gap: 10px; padding: 20px 0;
+  }
+  .thinking.active { display: flex; }
+  .dots { display: flex; gap: 4px; }
+  .dot {
+    width: 5px; height: 5px; background: var(--muted);
+    border-radius: 50%; animation: bounce 1.2s infinite;
+  }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+    40%            { transform: translateY(-6px); opacity: 1; }
+  }
+
+  /* ======================================================
+     FOOTER
+  ====================================================== */
+  footer {
+    border-top: 1.5px solid var(--border); padding: 24px 48px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .footer-note {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; color: var(--muted); letter-spacing: 0.04em;
+  }
+
+  /* ======================================================
+     VIDEO GUIDE
+  ====================================================== */
+  .video-toggle-btn {
+    display: flex; align-items: center; gap: 7px;
+    background: var(--accent2); color: #fff;
+    border: none; border-radius: 4px; padding: 8px 14px;
+    font-family: 'DM Mono', monospace; font-size: 12px;
+    letter-spacing: 0.04em; cursor: pointer;
+    margin-bottom: 18px; transition: background 0.2s, transform 0.1s;
+  }
+  .video-toggle-btn:hover { background: #1d4ed8; }
+  .video-toggle-btn:active { transform: scale(0.97); }
+
+  .video-guide-wrap {
+    max-height: 0; overflow: hidden;
+    transition: max-height 0.5s ease, margin-bottom 0.3s;
+    margin-bottom: 0;
+  }
+  .video-guide-wrap.open {
+    max-height: 800px;
+    margin-bottom: 20px;
+  }
+
+  .video-guide-inner {
+    border: 1.5px solid var(--border);
+    border-radius: 8px; overflow: hidden;
+    background: var(--cream);
+  }
+
+  /* 16:9 responsive iframe */
+  .video-embed-wrap {
+    position: relative; width: 100%; padding-top: 56.25%;
+    background: #000;
+  }
+  .video-embed-wrap iframe {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    border: none;
+  }
+
+  /* Steps panel below video */
+  .video-steps-panel {
+    padding: 18px 20px 20px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .vsp-title {
+    font-family: 'Syne', sans-serif; font-size: 13px;
+    font-weight: 700; color: var(--ink); letter-spacing: -0.2px;
+  }
+  .vsp-list { display: flex; flex-direction: column; gap: 8px; }
+  .vsp-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    font-family: 'DM Mono', monospace; font-size: 12px;
+    color: var(--ink); line-height: 1.5;
+  }
+  .vsp-num {
+    width: 22px; height: 22px; flex-shrink: 0;
+    background: var(--accent2); color: #fff;
+    border-radius: 50%; font-size: 11px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 1px;
+  }
+  .vsp-item a { color: var(--accent2); text-decoration: none; border-bottom: 1px solid currentColor; }
+  .vsp-item a:hover { opacity: 0.75; }
+
+  .video-cta-link {
+    display: inline-block; align-self: flex-start;
+    background: var(--ink); color: var(--paper);
+    font-family: 'DM Mono', monospace; font-size: 12px;
+    padding: 8px 18px; border-radius: 4px;
+    text-decoration: none; letter-spacing: 0.04em;
+    transition: background 0.2s;
+  }
+  .video-cta-link:hover { background: #333; }
+
+  @media (max-width: 860px) {
+    header { padding: 16px 20px; }
+    nav { display: none; }
+    .hero { grid-template-columns: 1fr; padding: 36px 20px 28px; gap: 36px; }
+    .answer-section { padding: 0 20px 60px; }
+    .answer-card { padding: 24px 20px; }
+    footer { padding: 20px; flex-direction: column; gap: 8px; }
+    .modal-header { padding: 22px 24px 18px; }
+    .modal-body { padding: 22px 24px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     API KEY MODAL
+============================================================ -->
+<div class="modal-overlay hidden" id="modal-overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+
+    <div class="modal-header">
+      <div class="modal-logo">StudyBrain<span>.</span>AI</div>
+      <div class="modal-title" id="modal-title">Connect your<br>API key</div>
+      <div class="modal-subtitle">One-time setup — use a <strong style="color:#fde68a">free</strong> Groq API key. Your key stays on this device, never on any server.</div>
+    </div>
+
+    <div class="modal-body">
+      <!-- Video Guide Toggle -->
+      <button class="video-toggle-btn" id="video-toggle-btn" onclick="toggleVideoGuide()" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        Watch Video Guide
+      </button>
+      <div class="video-guide-wrap" id="video-guide-wrap">
+        <div class="video-guide-inner">
+
+          <!-- Embedded YouTube tutorial -->
+          <div class="video-embed-wrap">
+            <iframe
+              src="https://www.youtube.com/embed/9VDbhptCzlU?rel=0&modestbranding=1"
+              title="How to get a free Groq API key"
+              frameborder="0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen>
+            </iframe>
+          </div>
+
+          <!-- Quick steps recap -->
+          <div class="video-steps-panel">
+            <div class="vsp-title">Quick Steps</div>
+            <div class="vsp-list">
+              <div class="vsp-item">
+                <span class="vsp-num">1</span>
+                <span>Go to <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> — sign up free with Google or GitHub</span>
+              </div>
+              <div class="vsp-item">
+                <span class="vsp-num">2</span>
+                <span>Click <strong>"Create API Key"</strong> → name it anything → <strong>"Submit"</strong></span>
+              </div>
+              <div class="vsp-item">
+                <span class="vsp-num">3</span>
+                <span>Copy the key (starts with <span class="inline-code">gsk_</span>) and paste it below</span>
+              </div>
+            </div>
+            <a href="https://console.groq.com/keys" target="_blank" rel="noopener" class="video-cta-link">
+              Open Groq Console →
+            </a>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-text">
+            Visit <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> — sign in with Google/GitHub (100% free, no credit card).
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-text">
+            Click <strong>"Create API Key"</strong>, name it anything, and copy the key — it starts with <span class="inline-code">gsk_</span>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-text">Paste it below and hit <strong>Save &amp; Continue</strong>. Done!</div>
+        </div>
+      </div>
+
+      <label class="key-input-label" for="modal-api-input">Paste your API Key</label>
+      <div class="key-input-wrap">
+        <input type="password" id="modal-api-input"
+          placeholder="gsk_…"
+          autocomplete="off" spellcheck="false"
+          oninput="onModalKeyInput(this)"
+          onkeydown="if(event.key==='Enter') saveAndClose()">
+        <button class="toggle-vis" onclick="toggleKeyVisibility()" title="Show/hide key" type="button">
+          <svg id="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
+      </div>
+      <div class="key-status" id="key-status"></div>
+
+      <div class="privacy-note">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        Stored only in <strong>localStorage</strong> on this browser. Only sent directly to Groq's API — nothing else.
+      </div>
+
+      <button class="modal-save-btn" id="modal-save-btn" onclick="saveAndClose()" disabled>
+        Save &amp; Continue
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     APP
+============================================================ -->
+<header>
+  <a class="logo" href="#">StudyBrain<span class="logo-dot">.</span><span class="logo-badge">AI</span></a>
+  <div class="header-right">
+    <nav>
+      
+    </nav>
+    <button class="api-key-pill" id="api-key-pill" onclick="openModal()" title="Manage API key">
+      <span class="pill-dot"></span>
+      <span id="pill-label">Connect API Key</span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-left">
+      <div class="hero-kicker">Powered by Groq AI — Free</div>
+      <h1>Solve any<br><em>homework</em><br>problem.</h1>
+      <p class="hero-desc">Type out your question or snap a photo of your worksheet. Get step-by-step explanations — not just answers.</p>
+      <div class="subjects">
+        <span class="subject-tag">Mathematics</span>
+        <span class="subject-tag">Physics</span>
+        <span class="subject-tag">Chemistry</span>
+        <span class="subject-tag">Biology</span>
+        <span class="subject-tag">History</span>
+        <span class="subject-tag">Literature</span>
+        <span class="subject-tag">Computer Science</span>
+        <span class="subject-tag">+ more</span>
+      </div>
+    </div>
+
+    <div class="solver-card">
+      <div class="tab-row">
+        <button class="tab active" onclick="switchTab('text', this)">Type Problem</button>
+        <button class="tab" onclick="switchTab('image', this)">Upload Image</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-text">
+        <div class="textarea-wrap">
+          <textarea id="problem-text" placeholder="e.g. Solve for x: 3x² + 7x − 6 = 0 …" oninput="updateCharCount(this)" maxlength="2000"></textarea>
+          <span class="char-count" id="char-count">0 / 2000</span>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-image">
+        <div class="upload-zone" id="upload-zone"
+          ondragover="handleDragOver(event)"
+          ondragleave="handleDragLeave()"
+          ondrop="handleDrop(event)">
+          <input type="file" id="image-input" accept="image/*" onchange="handleImageUpload(event)">
+          <span class="upload-icon">📷</span>
+          <div class="upload-label">Drop your image here or click to browse</div>
+          <div class="upload-hint">PNG, JPG, WEBP — max 10 MB</div>
+        </div>
+        <img id="preview-img" class="preview-img" alt="Preview">
+      </div>
+
+      <div class="field-row">
+        <div>
+          <label class="field-label" for="subject">Subject</label>
+          <select id="subject">
+            <option value="">Auto-detect</option>
+            <option>Mathematics</option>
+            <option>Physics</option>
+            <option>Chemistry</option>
+            <option>Biology</option>
+            <option>History</option>
+            <option>Literature</option>
+            <option>Computer Science</option>
+            <option>Economics</option>
+            <option>Geography</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="level">Level</label>
+          <select id="level">
+            <option>Middle School</option>
+            <option selected>High School</option>
+            <option>Undergraduate</option>
+            <option>Advanced</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="solve-btn" id="solve-btn" onclick="solveProblem()">
+        <span>Solve Problem</span>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+      <div class="no-key-nudge" id="no-key-nudge">
+        ⚠️ No API key connected yet.
+        <button onclick="openModal()">Add Key →</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="answer-section" id="answer-section">
+    <div class="answer-divider"><span>Solution</span></div>
+    <div class="loading-bar" id="loading-bar"><div class="loading-fill"></div></div>
+    <div class="thinking" id="thinking">
+      <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+      Analyzing your problem…
+    </div>
+    <div class="answer-card" id="answer-card" style="display:none">
+      <div class="answer-header">
+        <span class="answer-subject-tag" id="answer-subject-tag">Mathematics</span>
+        <button class="copy-btn" onclick="copyAnswer()">Copy Answer</button>
+      </div>
+      <div class="answer-content" id="answer-content"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span class="footer-note">© 2026 StudyBrain. AI-powered homework assistance.</span>
+  <span class="footer-note">Powered by Groq API — Free Tier</span>
+</footer>
+
+<script>
+// ─── API Key ──────────────────────────────────────────────────────
+const LS_KEY = 'studybrain_api_key';
+let _apiKey = '';
+
+function loadSavedKey() {
+  const saved = localStorage.getItem(LS_KEY) || '';
+  if (saved) { _apiKey = saved; updatePill(true); }
+  else { openModal(); }
+}
+
+function updatePill(connected) {
+  const pill  = document.getElementById('api-key-pill');
+  const label = document.getElementById('pill-label');
+  if (connected && _apiKey) {
+    pill.classList.add('connected');
+    label.textContent = 'Key: ···' + _apiKey.slice(-4);
+  } else {
+    pill.classList.remove('connected');
+    label.textContent = 'Connect API Key';
+  }
+}
+
+// ─── Modal ────────────────────────────────────────────────────────
+function openModal() {
+  document.getElementById('modal-overlay').classList.remove('hidden');
+  const input = document.getElementById('modal-api-input');
+  if (_apiKey) {
+    input.value = _apiKey;
+    input.classList.add('valid');
+    setStatus('ok', '✓ Key loaded — update it below if needed');
+    document.getElementById('modal-save-btn').disabled = false;
+  } else {
+    input.value = '';
+    input.classList.remove('valid','invalid');
+    setStatus('', '');
+    document.getElementById('modal-save-btn').disabled = true;
+  }
+  setTimeout(() => input.focus(), 60);
+}
+
+function closeModal() {
+  if (!_apiKey) return; // must save before closing
+  document.getElementById('modal-overlay').classList.add('hidden');
+}
+
+function onModalKeyInput(input) {
+  const val = input.value.trim();
+  const btn = document.getElementById('modal-save-btn');
+  if (!val) {
+    input.classList.remove('valid','invalid');
+    setStatus('',''); btn.disabled = true; return;
+  }
+  if (val.startsWith('gsk_') && val.length >= 40) {
+    input.classList.add('valid'); input.classList.remove('invalid');
+    setStatus('ok', '✓ Looks like a valid Groq API key');
+    btn.disabled = false;
+  } else {
+    input.classList.add('invalid'); input.classList.remove('valid');
+    setStatus('err', '✗ Key should start with  gsk_  (from console.groq.com)');
+    btn.disabled = true;
+  }
+}
+
+function setStatus(type, msg) {
+  const el = document.getElementById('key-status');
+  el.textContent = msg; el.className = 'key-status ' + type;
+}
+
+function saveAndClose() {
+  const val = document.getElementById('modal-api-input').value.trim();
+  if (!val || !val.startsWith('gsk_') || val.length < 40) return;
+  _apiKey = val;
+  localStorage.setItem(LS_KEY, val);
+  updatePill(true);
+  document.getElementById('modal-overlay').classList.add('hidden');
+  document.getElementById('no-key-nudge').classList.remove('visible');
+}
+
+function toggleKeyVisibility() {
+  const input = document.getElementById('modal-api-input');
+  const icon  = document.getElementById('eye-icon');
+  if (input.type === 'password') {
+    input.type = 'text';
+    icon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
+  } else {
+    input.type = 'password';
+    icon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+  }
+}
+
+// Close on overlay bg click (only if key set)
+document.getElementById('modal-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+// ─── Tabs ─────────────────────────────────────────────────────────
+let activeTab = 'text';
+function switchTab(tab, btn) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+}
+function updateCharCount(el) {
+  document.getElementById('char-count').textContent = el.value.length + ' / 2000';
+}
+
+// ─── Image ────────────────────────────────────────────────────────
+let uploadedImageBase64 = null, uploadedImageType = null;
+function handleImageUpload(e) { const f = e.target.files[0]; if (f) loadImageFile(f); }
+function handleDragOver(e)  { e.preventDefault(); document.getElementById('upload-zone').classList.add('drag-over'); }
+function handleDragLeave()  { document.getElementById('upload-zone').classList.remove('drag-over'); }
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')) loadImageFile(f);
+}
+function loadImageFile(file) {
+  const r = new FileReader();
+  r.onload = ev => {
+    const res = ev.target.result;
+    uploadedImageBase64 = res.split(',')[1];
+    uploadedImageType   = file.type;
+    const p = document.getElementById('preview-img');
+    p.src = res; p.style.display = 'block';
+  };
+  r.readAsDataURL(file);
+}
+
+// ─── Solve ────────────────────────────────────────────────────────
+async function solveProblem() {
+  if (!_apiKey) {
+    document.getElementById('no-key-nudge').classList.add('visible');
+    return;
+  }
+  document.getElementById('no-key-nudge').classList.remove('visible');
+
+  const subject = document.getElementById('subject').value || 'General';
+  const level   = document.getElementById('level').value;
+  const btn     = document.getElementById('solve-btn');
+
+  if (activeTab === 'text') {
+    const text = document.getElementById('problem-text').value.trim();
+    if (!text) { alert('Please enter a problem first.'); return; }
+  } else {
+    if (!uploadedImageBase64) { alert('Please upload an image first.'); return; }
+  }
+
+  btn.disabled = true;
+  btn.querySelector('span').textContent = 'Solving…';
+  const sec = document.getElementById('answer-section');
+  sec.classList.add('visible');
+  document.getElementById('loading-bar').classList.add('active');
+  document.getElementById('thinking').classList.add('active');
+  document.getElementById('answer-card').style.display = 'none';
+  sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  try {
+    // Build Groq request (OpenAI-compatible format)
+    let messages = [];
+    if (activeTab === 'image' && uploadedImageBase64) {
+      messages = [{
+        role: 'user',
+        content: [
+          { type: 'image_url', image_url: { url: `data:${uploadedImageType};base64,${uploadedImageBase64}` } },
+          { type: 'text', text: buildPrompt('[See the attached image for the homework problem]', subject, level) }
+        ]
+      }];
+    } else {
+      const text = document.getElementById('problem-text').value.trim();
+      messages = [{ role: 'user', content: buildPrompt(text, subject, level) }];
+    }
+
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${_apiKey}`
+      },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        max_tokens: 1500,
+        messages
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      const msg = err?.error?.message || `HTTP ${res.status}`;
+      if (res.status === 401 || res.status === 403) {
+        showAnswer('⚠️ Invalid API key. Click the key pill in the header to update it.', 'Error');
+        updatePill(false);
+      } else {
+        showAnswer(`⚠️ API Error: ${msg}`, 'Error');
+      }
+      return;
+    }
+
+    const data = await res.json();
+    const text = data?.choices?.[0]?.message?.content || 'No response received.';
+    showAnswer(text, subject);
+  } catch (e) {
+    showAnswer(`⚠️ Network error: ${e.message}`, 'Error');
+  } finally {
+    btn.disabled = false;
+    btn.querySelector('span').textContent = 'Solve Problem';
+    document.getElementById('loading-bar').classList.remove('active');
+    document.getElementById('thinking').classList.remove('active');
+  }
+}
+
+function buildPrompt(problemText, subject, level) {
+  return `You are an expert tutor helping a ${level} student with their homework.
+Subject: ${subject || 'auto-detect'}
+Problem: ${problemText}
+
+Provide a clear, step-by-step solution:
+1. Briefly identify the type of problem
+2. Step-by-step solution with explanations
+3. Clearly highlight the final answer
+4. (Optional) A quick tip or insight
+
+Use simple markdown (bold key terms, headers for sections). Be encouraging but precise.`;
+}
+
+function showAnswer(raw, subject) {
+  document.getElementById('answer-subject-tag').textContent = subject;
+  document.getElementById('answer-content').innerHTML = parseMarkdown(raw);
+  document.getElementById('answer-card').style.display = 'block';
+}
+
+function parseMarkdown(text) {
+  return text
+    .replace(/```(\w*)\n([\s\S]*?)```/g, (_, __, c) => `<pre><code>${escHtml(c.trim())}</code></pre>`)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/^#{1,3} (.+)$/gm, '<h3>$1</h3>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/^\d+\. (.+)$/gm, '<li>$1</li>')
+    .replace(/^- (.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>[\s\S]*?<\/li>\n?)+/g, m => `<ol>${m}</ol>`)
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/(<\/h3>|<\/ol>|<\/pre>)\s*<\/p>/g, '$1')
+    .replace(/<p>\s*(<h3>|<ol>|<pre>)/g, '$1')
+    .replace(/^(?!<)/, '<p>') + '</p>';
+}
+
+function escHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function copyAnswer() {
+  navigator.clipboard.writeText(document.getElementById('answer-content').innerText).then(() => {
+    const b = document.querySelector('.copy-btn');
+    b.textContent = 'Copied!';
+    setTimeout(() => b.textContent = 'Copy Answer', 2000);
+  });
+}
+
+// ─── Video Guide Toggle ───────────────────────────────────────────
+function toggleVideoGuide() {
+  const wrap = document.getElementById('video-guide-wrap');
+  const btn  = document.getElementById('video-toggle-btn');
+  const open = wrap.classList.toggle('open');
+  btn.innerHTML = open
+    ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 15l-7-7-7 7"/></svg> Hide Guide'
+    : '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Watch Video Guide';
+}
+
+// ─── Init ─────────────────────────────────────────────────────────
+loadSavedKey();
+</script>
+</body>
+</html>
