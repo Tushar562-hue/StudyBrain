@@ -1048,8 +1048,8 @@ async function solveProblem() {
         'Authorization': `Bearer ${_apiKey}`
       },
       body: JSON.stringify({
-        model: activeTab === 'image' ? 'meta-llama/llama-4-scout-17b-16e-instruct' : 'llama-3.3-70b-versatile',
-        max_tokens: 1500,
+        model: activeTab === 'image' ? 'meta-llama/llama-4-scout-17b-16e-instruct' : 'openai/gpt-oss-120b',
+        max_completion_tokens: 2048,
         messages
       })
     });
